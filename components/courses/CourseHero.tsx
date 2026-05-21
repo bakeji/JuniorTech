@@ -28,7 +28,7 @@ export default function CourseHero({ course }: { course: Course }) {
             <div className="flex flex-wrap items-center gap-4">
               <EnrollButton courseId={course.id} label={course.btnLabel} size="lg" variant={isBasic ? "blue" : "gold"} />
               <div>
-                <span className="font-display text-3xl font-bold text-white">${course.price}</span>
+                <span className="font-display text-3xl font-bold text-white">{course.price}</span>
                 <span className="text-blue-300/40 text-sm ml-1">one-time</span>
               </div>
             </div>
@@ -41,7 +41,7 @@ export default function CourseHero({ course }: { course: Course }) {
             <ul className="space-y-3">
               {course.outcomes.map((o) => (
                 <li key={o} className="flex items-start gap-3">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: course.color }} />
+                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ background: course.color }} />
                   <span className="text-blue-200/80 text-sm">{o}</span>
                 </li>
               ))}

@@ -25,7 +25,7 @@ export default function CourseCard({ course }: { course: Course }) {
             <h3 className="font-display text-xl font-bold text-white leading-tight">{course.title}</h3>
             <p className="text-blue-200/60 text-sm mt-2 leading-relaxed">{course.tagline}</p>
           </div>
-          <span className="font-code text-2xl font-bold flex-shrink-0 ml-4" style={{ color: course.color }}>{course.icon}</span>
+          <span className="font-code text-2xl font-bold shrink-0 ml-4" style={{ color: course.color }}>{course.icon}</span>
         </div>
 
         {/* Meta */}
