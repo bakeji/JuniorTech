@@ -14,7 +14,7 @@ const links = {
     { label: "Enroll Now", href: "/enroll" },
   ],
   Legal: [
-    { label: "Privacy Policy", href: "/Privacy-Policy" },
+    { label: "Privacy Policy", href: "/privacy-policy" },
     { label: "Terms of Service", href: "/terms-of-service" },
     { label: "Parental Consent", href: "/parental-Consent" },
     { label: "Refund Policy", href: "/refund-policy" },

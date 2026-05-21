@@ -68,7 +68,7 @@ const sections = [
         <P>All fees are clearly listed on our courses and coaching pages. JuniorTech does <strong className="text-white">not</strong> use a third-party payment processor. All payments are made directly to JuniorTech. Payment terms:</P>
         <UL items={[
           "Full payment is required before course or coaching access is granted",
-          "Prices are listed in US Dollars (USD) — equivalent local currency amounts will be confirmed by our team on request",
+          "Prices are listed in Nigeria Naira (NGN) — equivalent local currency amounts will be confirmed by our team on request",
           "Payment is accepted via direct bank transfer or mobile money to details provided by JuniorTech upon enrollment",
           "A payment receipt or transfer confirmation must be sent to juniortech.school@gmail.comto confirm your enrollment",
           "Course access is activated only after payment has been received and confirmed by our team",
