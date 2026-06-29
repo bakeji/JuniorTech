@@ -54,7 +54,7 @@ export default function CourseCard({ course }: { course: Course }) {
         {/* Footer */}
         <div className="flex items-center justify-between pt-4 border-t border-jblue/10">
           <div>
-            <span className="font-display text-2xl font-bold text-white">{course.price}</span>
+            <span className="font-display text-2xl font-bold text-white">₦ {course.price}</span>
             <span className="text-blue-300/40 text-xs ml-1">/ course</span>
           </div>
           <Link

@@ -12,13 +12,13 @@ const allOptions = [
   ...courses.map((c) => ({
     id: c.id,
     label: c.title,
-    sub: `${c.level} · ${c.duration} · ${c.price}`,
+    sub: `${c.level} · ${c.duration} · ₦${c.price}`,
     isGold: c.level === "Advanced",
   })),
   ...coachingPlans.map((p) => ({
     id: `coaching-${p.id}`,
     label: `Private Coaching — ${p.title}`,
-    sub: ` ${p.duration} · ${p.price}`,
+    sub: ` ${p.duration} · ₦${p.price}`,
     isGold: p.highlight,
   })),
 ];
