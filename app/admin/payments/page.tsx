@@ -1,304 +1,105 @@
 "use client";
 
-// app/payment/page.tsx
-//
-// On load: reads enrollment from sessionStorage, then calls
-// /api/nomba/create-virtual-account to get a real dynamic virtual account
-// locked to the exact program price.
+import { useState } from "react";
+import { allPayments, allStudents, formatDate, formatCurrency } from "@/lib/data";
+import PageHeader from "@/components/pageHeader";
+import Badge from "@/components/badge";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+export default function AdminPaymentsPage() {
+  const [payments, setPayments] = useState(allPayments);
+  const [filter, setFilter] = useState<"All" | "Confirmed" | "Pending" | "Failed">("All");
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-interface EnrollmentSession {
-  enrollmentId: string;
-  programLabel: string;
-  programPrice: number;
-  parentName: string;
-  childName: string;
-  email: string;
-}
+  const confirmed = payments.filter((p) => p.status === "Confirmed");
+  const totalRevenue = confirmed.reduce((sum, p) => sum + p.amount, 0);
+  const pending = payments.filter((p) => p.status === "Pending");
 
-interface VirtualAccount {
-  bankName: string;
-  bankAccountNumber: string;
-  bankAccountName: string;
-}
+  const filtered = filter === "All" ? payments : payments.filter((p) => p.status === filter);
 
-// ─── Copy button ──────────────────────────────────────────────────────────────
-function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className="text-[10px] font-code px-2 py-1 rounded border border-jblue/30 text-blue-300/50 hover:border-jblue/60 hover:text-blue-300/80 transition-all"
-    >
-      {copied ? "Copied ✓" : "Copy"}
-    </button>
-  );
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-export default function PaymentPage() {
-  const router = useRouter();
-  const [enrollment, setEnrollment] = useState<EnrollmentSession | null>(null);
-  const [virtualAccount, setVirtualAccount] = useState<VirtualAccount | null>(null);
-  const [loadingAccount, setLoadingAccount] = useState(true);
-  const [accountError, setAccountError] = useState(false);
-  const [notFound, setNotFound] = useState(false);
-
-  useEffect(() => {
-    const raw = sessionStorage.getItem("jt_enrollment");
-    if (!raw) {
-      setNotFound(true);
-      return;
-    }
-
-    let parsed: EnrollmentSession;
-    try {
-      parsed = JSON.parse(raw);
-    } catch {
-      setNotFound(true);
-      return;
-    }
-
-    setEnrollment(parsed);
-
-    // Create a dynamic virtual account locked to this enrollment's price
-    const createAccount = async () => {
-      try {
-        const res = await fetch("/api/nomba/create-virtual-account", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            enrollmentId: parsed.enrollmentId,
-            amount: parsed.programPrice,
-            parentName: parsed.parentName,
-          }),
-        });
-
-        if (!res.ok) throw new Error("Account creation failed");
-
-        const account = await res.json();
-        setVirtualAccount(account);
-      } catch (err) {
-        console.error("Virtual account error:", err);
-        setAccountError(true);
-      } finally {
-        setLoadingAccount(false);
-      }
-    };
-
-    createAccount();
-  }, []);
-
-  // ── No session (direct navigation) ───────────────────────────────────────
-  if (notFound) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#060f1e] px-6">
-        <div className="text-center max-w-sm">
-          <p className="text-blue-200/40 text-sm mb-5">
-            No enrollment found. Please fill out the enrollment form first.
-          </p>
-          <Link
-            href="/enroll"
-            className="inline-block text-sm font-bold px-5 py-2.5 rounded-lg text-white"
-            style={{ background: "linear-gradient(135deg,#2B7FE8,#1a5fc4)" }}
-          >
-            Go to Enroll
-          </Link>
-        </div>
-      </div>
-    );
+  function confirm(id: string) {
+    setPayments((prev) => prev.map((p) => p.id === id ? { ...p, status: "Confirmed" as const } : p));
   }
 
-  // ── Initial load before enrollment is parsed ──────────────────────────────
-  if (!enrollment) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#060f1e]">
-        <div className="w-8 h-8 rounded-full border-2 border-jblue/30 border-t-jblue animate-spin" />
-      </div>
-    );
-  }
-
-  // ─── Payment UI ───────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-[#060f1e] px-4 py-14 flex flex-col items-center">
-      <div className="w-full max-w-md space-y-5">
+    <>
+      <PageHeader title="Payment Records" subtitle="All direct payments received from students." />
 
-        {/* Header */}
-        <div className="mb-2">
-          <p className="font-code text-xs text-blue-300/30 mb-1">Step 2 of 2</p>
-          <h1 className="font-display text-2xl font-bold text-white">Complete Payment</h1>
-          <p className="text-blue-200/40 text-sm mt-1">
-            Transfer the exact amount below to secure your child&apos;s spot.
-          </p>
+      {/* Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div className="rounded-xl p-5" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.15)" }}>
+          <p className="text-xs font-mono mb-1" style={{ color: "rgba(148,163,184,0.5)" }}>Total Revenue</p>
+          <p className="text-3xl font-bold text-white">${totalRevenue.toLocaleString()}</p>
+          <p className="text-xs mt-1" style={{ color: "#4ade80" }}>{confirmed.length} confirmed payments</p>
         </div>
-
-        {/* Order summary */}
-        <div className="rounded-2xl border border-jblue/15 bg-[#0b1a35] p-5 space-y-4">
-          <p className="font-code text-[10px] text-blue-300/30 uppercase tracking-widest">
-            Order Summary
-          </p>
-          <div className="space-y-3">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-white text-sm font-semibold leading-snug">
-                  {enrollment.programLabel}
-                </p>
-                <p className="font-code text-xs text-blue-300/40 mt-0.5">
-                  Student: {enrollment.childName}
-                </p>
-              </div>
-              <p className="text-white font-bold text-sm whitespace-nowrap">
-                ₦{enrollment.programPrice.toLocaleString()}
-              </p>
-            </div>
-            <div className="border-t border-jblue/10" />
-            <div className="flex items-center justify-between">
-              <span className="font-code text-xs text-blue-300/40">Total</span>
-              <span className="text-jgold font-bold text-base">
-                ₦{enrollment.programPrice.toLocaleString()}
-              </span>
-            </div>
-          </div>
+        <div className="rounded-xl p-5" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.15)" }}>
+          <p className="text-xs font-mono mb-1" style={{ color: "rgba(148,163,184,0.5)" }}>Pending Payments</p>
+          <p className="text-3xl font-bold text-white">{pending.length}</p>
+          <p className="text-xs mt-1" style={{ color: "#F5A623" }}>awaiting confirmation</p>
         </div>
-
-        {/* Email notice */}
-        <div className="rounded-xl border border-jblue/20 bg-jblue/5 px-4 py-3.5 flex gap-3">
-          <span className="text-jblue mt-0.5 shrink-0">✉</span>
-          <div>
-            <p className="text-white text-sm font-semibold">{enrollment.email}</p>
-            <p className="text-blue-200/45 text-xs mt-1 leading-relaxed">
-              Your dashboard access link will be sent to this address once payment
-              is confirmed. If this email is wrong,{" "}
-              <Link
-                href="/enroll"
-                className="text-jblue underline underline-offset-2 hover:text-blue-300 transition-colors"
-              >
-                go back and correct it
-              </Link>
-              .
-            </p>
-          </div>
+        <div className="rounded-xl p-5" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.15)" }}>
+          <p className="text-xs font-mono mb-1" style={{ color: "rgba(148,163,184,0.5)" }}>Total Payments</p>
+          <p className="text-3xl font-bold text-white">{payments.length}</p>
+          <p className="text-xs mt-1" style={{ color: "rgba(148,163,184,0.5)" }}>all time</p>
         </div>
+      </div>
 
-        {/* Virtual account card */}
-        <div className="rounded-2xl border border-jblue/20 bg-[#0b1a35] overflow-hidden">
-          <div className="px-5 pt-5 pb-4">
-            <p className="font-code text-[10px] text-blue-300/30 uppercase tracking-widest mb-4">
-              Pay via Bank Transfer
-            </p>
+      {/* Filters */}
+      <div className="flex gap-2 mb-5 flex-wrap">
+        {(["All", "Confirmed", "Pending", "Failed"] as const).map((f) => (
+          <button key={f} onClick={() => setFilter(f)}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+            style={{
+              background: filter === f ? "rgba(245,166,35,0.15)" : "rgba(255,255,255,0.03)",
+              border: filter === f ? "1px solid rgba(245,166,35,0.4)" : "1px solid rgba(245,166,35,0.1)",
+              color: filter === f ? "#F5A623" : "rgba(148,163,184,0.6)",
+            }}>
+            {f}
+          </button>
+        ))}
+      </div>
 
-            {/* Loading state */}
-            {loadingAccount && (
-              <div className="space-y-4">
-                {["Bank", "Account Number", "Account Name"].map((label) => (
-                  <div key={label} className="flex items-center justify-between">
-                    <span className="text-blue-300/40 text-xs font-code">{label}</span>
-                    <div className="h-4 w-32 rounded bg-jblue/10 animate-pulse" />
-                  </div>
+      {/* Table */}
+      <div className="rounded-xl overflow-hidden" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.12)" }}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr style={{ borderBottom: "1px solid rgba(245,166,35,0.1)", background: "rgba(245,166,35,0.04)" }}>
+                {["Receipt ID", "Student", "Course", "Amount", "Method", "Reference", "Date", "Status", "Action"].map((h) => (
+                  <th key={h} className="text-left px-4 py-3 text-xs font-mono whitespace-nowrap" style={{ color: "rgba(148,163,184,0.5)" }}>{h}</th>
                 ))}
-              </div>
-            )}
-
-            {/* Error state */}
-            {!loadingAccount && accountError && (
-              <div className="text-center py-4">
-                <p className="text-red-400/70 text-xs mb-3">
-                  Could not load account details. Please refresh the page.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => window.location.reload()}
-                  className="text-xs text-jblue underline underline-offset-2"
-                >
-                  Refresh
-                </button>
-              </div>
-            )}
-
-            {/* Real account details */}
-            {!loadingAccount && virtualAccount && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-blue-300/40 text-xs font-code">Bank</span>
-                  <span className="text-white text-sm font-semibold">
-                    {virtualAccount.bankName}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-blue-300/40 text-xs font-code">Account Number</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-white text-sm font-bold tracking-widest font-code">
-                      {virtualAccount.bankAccountNumber}
-                    </span>
-                    <CopyButton value={virtualAccount.bankAccountNumber} />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-blue-300/40 text-xs font-code">Account Name</span>
-                  <span className="text-white text-sm font-semibold">
-                    {virtualAccount.bankAccountName}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-blue-300/40 text-xs font-code">Amount</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-jgold font-bold text-sm font-code">
-                      ₦{enrollment.programPrice.toLocaleString()}
-                    </span>
-                    <CopyButton value={String(enrollment.programPrice)} />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Important note */}
-          {!loadingAccount && virtualAccount && (
-            <div className="border-t border-jblue/10 bg-jblue/5 px-5 py-3">
-              <p className="text-blue-200/40 text-xs leading-relaxed">
-                Transfer the{" "}
-                <span className="text-white font-semibold">
-                  exact amount of ₦{enrollment.programPrice.toLocaleString()}
-                </span>{" "}
-                to avoid delays. Payment is confirmed automatically — no receipt needed.
-              </p>
-            </div>
-          )}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((p) => {
+                const student = allStudents.find((s) => s.id === p.studentId);
+                return (
+                  <tr key={p.id} style={{ borderBottom: "1px solid rgba(245,166,35,0.05)" }}>
+                    <td className="px-4 py-3 font-mono text-xs" style={{ color: "#F5A623" }}>{p.id}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-white text-sm">{student?.name}</p>
+                      <p className="text-xs" style={{ color: "rgba(148,163,184,0.45)" }}>{student?.email}</p>
+                    </td>
+                    <td className="px-4 py-3"><Badge label={p.course.includes("Basic") ? "Basic" : "Advanced"} variant={p.course.includes("Basic") ? "blue" : "gold"} /></td>
+                    <td className="px-4 py-3 font-semibold text-white">${p.amount}</td>
+                    <td className="px-4 py-3 text-xs" style={{ color: "rgba(148,163,184,0.6)" }}>{p.method}</td>
+                    <td className="px-4 py-3 font-mono text-xs" style={{ color: "rgba(148,163,184,0.5)" }}>{p.reference}</td>
+                    <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "rgba(148,163,184,0.6)" }}>{formatDate(p.date)}</td>
+                    <td className="px-4 py-3"><Badge label={p.status} variant={p.status === "Confirmed" ? "green" : p.status === "Pending" ? "gold" : "red"} /></td>
+                    <td className="px-4 py-3">
+                      {p.status === "Pending" && (
+                        <button onClick={() => confirm(p.id)}
+                          className="text-xs px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap"
+                          style={{ background: "rgba(74,222,128,0.1)", border: "1px solid rgba(74,222,128,0.2)", color: "#4ade80" }}>
+                          ✓ Confirm
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-
-        {/* Waiting indicator */}
-        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-jblue/15 bg-jblue/5">
-          <div className="w-2 h-2 rounded-full bg-jblue/60 animate-pulse shrink-0" />
-          <p className="text-blue-300/50 text-xs font-code">
-            Waiting for payment confirmation... This page will update automatically.
-          </p>
-        </div>
-
-        <p className="text-blue-300/25 text-xs text-center font-code">
-          Having trouble? Email us at{" "}
-          <a
-            href="mailto:support@juniortech.ng"
-            className="underline underline-offset-2 hover:text-blue-300/50 transition-colors"
-          >
-            support@juniortech.ng
-          </a>
-        </p>
       </div>
-    </div>
+    </>
   );
 }
