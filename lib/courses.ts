@@ -7,7 +7,7 @@ export type Course = {
   level: "Basic" | "Advanced";
   ageRange: string;
   duration: string;
-  price: string;
+  price: number;
   topics: string[];
   color: string;
   bgColor: string;
@@ -29,7 +29,7 @@ export const courses: Course[] = [
     level: "Basic",
     ageRange: "10–16",
     duration: "3 Months",
-    price: "150,000",
+    price: 150000,
     topics: ["HTML5", "CSS3", "JavaScript", "Responsive Design", "DOM", "Git Basics"],
     color: "#2B7FE8",
     bgColor: "rgba(43,127,232,0.12)",
@@ -95,7 +95,7 @@ export const courses: Course[] = [
     level: "Advanced",
     ageRange: "13–16",
     duration: "3 Months",
-    price: "250,000",
+    price: 250000,
     topics: ["Advanced JS", "Tailwind CSS", "React", "Next.js", "TypeScript", "APIs"],
     color: "#F5A623",
     bgColor: "rgba(245,166,35,0.12)",
@@ -160,35 +160,20 @@ export type CoachingPlan = {
   description: string;
   sessions: string;
   duration: string;
-  price: string;
+  price: number;
   perks: string[];
   highlight: boolean;
 };
 
 export const coachingPlans: CoachingPlan[] = [
-  // {
-  //   id: "starter",
-  //   title: "Starter Coaching",
-  //   description: "Perfect for getting unstuck and building confidence in a specific topic.",
-  //   sessions: "4 Sessions",
-  //   duration: "1 Month",
-  //   price: "₦100,000",
-  //   perks: [
-  //     "4 × 1-hour 1-on-1 sessions",
-  //     "Dedicated instructor",
-  //     "Personalised learning plan",
-  //     "Session recordings",
-  //     "Homework & exercises",
-  //   ],
-  //   highlight: false,
-  // },
+
   {
     id: "basic",
     title: " Basic Intensive Coaching",
     description: "Deep-dive mentorship with weekly sessions and project guidance for serious progress.",
     sessions: "24 Sessions",
     duration: "3 Months",
-    price: "200,000",
+    price: 200000,
     perks: [
       "12 × 2-hours 1-on-1 sessions",
       "Dedicated expert instructor",
@@ -206,7 +191,7 @@ export const coachingPlans: CoachingPlan[] = [
     description: "Targeted courses to master Advanced web development",
     sessions: "36 Sessions",
     duration: "3 months",
-    price: "300,000",
+    price: 300000,
     perks: [
       "2-hours 1-on-1 sessions",
       "Tailored exercises",

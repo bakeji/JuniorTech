@@ -78,7 +78,7 @@ export default function PrivateCoachingPage() {
 
               <div className="flex items-end gap-1 mb-1">
                 <span className="font-display text-4xl font-extrabold" style={{ color: plan.highlight ? "#F5A623" : "#fff" }}>
-                 ₦{plan.price}
+                 ₦{plan.price.toLocaleString()}
                 </span>
                 <span className="text-blue-300/40 text-sm mb-1">/ package</span>
               </div>

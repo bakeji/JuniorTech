@@ -12,13 +12,15 @@ const allOptions = [
   ...courses.map((c) => ({
     id: c.id,
     label: c.title,
-    sub: `${c.level} · ${c.duration} · ₦${c.price}`,
+    sub: `${c.level} · ${c.duration} · ₦${c.price.toLocaleString()}`,
+    price: c.price,
     isGold: c.level === "Advanced",
   })),
   ...coachingPlans.map((p) => ({
     id: `coaching-${p.id}`,
     label: `Private Coaching — ${p.title}`,
-    sub: ` ${p.duration} · ₦${p.price}`,
+    sub: `${p.duration} · ₦${p.price.toLocaleString()}`,
+    price: p.price,
     isGold: p.highlight,
   })),
 ];
@@ -59,6 +61,7 @@ export default function EnrollForm() {
   });
 
   const selectedProgram = watch("program");
+   const selectedOption = allOptions.find((o) => o.id === selectedProgram);
 
   
 const onSubmit = async (data: EnrollmentFormData) => {
@@ -145,6 +148,10 @@ const onSubmit = async (data: EnrollmentFormData) => {
               <div className="flex items-center justify-between">
                 <p className="font-sans font-semibold text-white text-sm">{label}</p>
                 <span className="font-code text-xs" style={{ color: isGold ? "#F5A623" : "#4A9BFF" }}>
+                   <span
+                  className="font-code text-xs"
+                  style={{ color: isGold ? "#F5A623" : "#4A9BFF" }}
+                ></span>
                   {sub}
                 </span>
               </div>
@@ -153,6 +160,16 @@ const onSubmit = async (data: EnrollmentFormData) => {
         </div>
         {errors.program && <p className="text-red-400 text-xs mt-2">{errors.program.message}</p>}
       </div>
+
+       {/* Price summary */}
+      {selectedOption && (
+        <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-jblue/10 border border-jblue/20">
+          <span className="font-code text-xs text-blue-300/60">Total due</span>
+          <span className="font-bold text-white text-sm">
+            ₦{selectedOption.price.toLocaleString()}
+          </span>
+        </div>
+      )}
 
       {/* Personal info */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
