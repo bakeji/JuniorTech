@@ -24,32 +24,32 @@ export default function StudentDashboardLayout({ children }: { children: React.R
    const router = useRouter();
   const [checking, setChecking] = useState(true);
 
-  useEffect(() => {
-    const auth = getAuth(app);
-    return onAuthStateChanged(auth, async (user) => {
-      if (!user || !user.email) {
-        router.replace("/login");
-        return;
-      }
+  // useEffect(() => {
+  //   const auth = getAuth(app);
+  //   return onAuthStateChanged(auth, async (user) => {
+  //     if (!user || !user.email) {
+  //       router.replace("/login");
+  //       return;
+  //     }
 
-      const q = query(
-        collection(db, "enrollments"),
-        where("email", "==", user.email),
-        where("paymentStatus", "==", "paid"),
-        limit(1)
-      );
-      const snap = await getDocs(q);
+  //     const q = query(
+  //       collection(db, "enrollments"),
+  //       where("email", "==", user.email),
+  //       where("paymentStatus", "==", "paid"),
+  //       limit(1)
+  //     );
+  //     const snap = await getDocs(q);
 
-      if (snap.empty) {
-        router.replace("/enroll");
-        return;
-      }
+  //     if (snap.empty) {
+  //       router.replace("/enroll");
+  //       return;
+  //     }
 
-      setChecking(false);
-    });
-  }, [router]);
+  //     setChecking(false);
+  //   });
+  // }, [router]);
 
-  if (checking) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  // if (checking) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
 
   return (
     <DashboardShell
