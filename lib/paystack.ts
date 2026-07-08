@@ -24,7 +24,7 @@ export async function initializePaystackTransaction(params: {
   const res = await fetch(`${PAYSTACK_BASE}/transaction/initialize`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`,
+      Authorization: `Bearer ${process.env. NEXT_PUBLIC_PAYSTACK_SECRET_KEY}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -42,9 +42,10 @@ export async function initializePaystackTransaction(params: {
   return data.data as { authorization_url: string; access_code: string; reference: string };
 }
 
+
 export async function verifyPaystackTransaction(reference: string) {
   const res = await fetch(`${PAYSTACK_BASE}/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` },
+    headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_PAYSTACK_SECRET_KEY}` },
   });
   const data = await res.json();
   if (!res.ok || !data.status) {

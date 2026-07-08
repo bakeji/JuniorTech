@@ -64,66 +64,91 @@ export default function EnrollForm() {
    const selectedOption = allOptions.find((o) => o.id === selectedProgram);
 
   
+// const onSubmit = async (data: EnrollmentFormData) => {
+//   setIsSubmitting(true);
+
+//   try {
+ 
+    
+//     await emailjs.send(
+//       process.env.NEXT_PUBLIC_SERVICE_ID!,
+//       process.env.NEXT_PUBLIC_ENRO_ID!,
+//       {
+//         program: data.program,
+//         parentName: data.parentName,
+//         childName: data.childName,
+//         email: data.email,
+//         childAge: data.childAge,
+//         experience: data.experience,
+//         additionalInfo: data.additionalInfo,
+//         consent: data.consent
+//       },
+//       process.env.NEXT_PUBLIC_PUBLIC_KEY!
+//     );
+
+//     toast.success(
+//       "Message sent successfully! We'll get back to you within 24 hours.",
+//       {
+//         duration: 5000,
+//         position: "top-center",
+//       }
+//     );
+//     setSubmitted(true)
+//   } catch (error) {
+//     console.error("EmailJS Error:", error);
+
+//     toast.error(
+//       "Failed to send message. Please try again.",
+//       {
+//         duration: 5000,
+//         position: "top-center",
+//       }
+//     );
+//   } finally {
+//     setIsSubmitting(false);
+//   }
+// };
+
+//   if (submitted) {
+//     return (
+//       <div className="text-center py-16">
+//         <div className="w-16 h-16 rounded-full bg-jgold/15 border border-jgold/30 flex items-center justify-center text-2xl mx-auto mb-5">
+//           ✓
+//         </div>
+//         <h3 className="font-display text-2xl font-bold text-white mb-3">Application Received!</h3>
+//         <p className="text-blue-200/60 max-w-sm mx-auto text-sm">
+//           Thanks for applying to JuniorTech! Our team will reach out within 24 hours with your enrollment details and
+//           next steps.
+//         </p>
+//       </div>
+//     );
+//   }
+
+
+
 const onSubmit = async (data: EnrollmentFormData) => {
   setIsSubmitting(true);
 
   try {
- 
-    
-    await emailjs.send(
-      process.env.NEXT_PUBLIC_SERVICE_ID!,
-      process.env.NEXT_PUBLIC_ENRO_ID!,
-      {
-        program: data.program,
-        parentName: data.parentName,
-        childName: data.childName,
-        email: data.email,
-        childAge: data.childAge,
-        experience: data.experience,
-        additionalInfo: data.additionalInfo,
-        consent: data.consent
-      },
-      process.env.NEXT_PUBLIC_PUBLIC_KEY!
-    );
+    const res = await fetch("/api/paystack/initialize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    const result = await res.json();
 
-    toast.success(
-      "Message sent successfully! We'll get back to you within 24 hours.",
-      {
-        duration: 5000,
-        position: "top-center",
-      }
-    );
-    setSubmitted(true)
+    if (!res.ok) throw new Error(result.error || "Something went wrong");
+
+    window.location.href = result.authorizationUrl; // off to Paystack
   } catch (error) {
-    console.error("EmailJS Error:", error);
-
-    toast.error(
-      "Failed to send message. Please try again.",
-      {
-        duration: 5000,
-        position: "top-center",
-      }
-    );
-  } finally {
+    console.error("Enrollment error:", error);
+    toast.error("Failed to start payment. Please try again.", {
+      duration: 5000,
+      position: "top-center",
+    });
     setIsSubmitting(false);
   }
 };
-
-  if (submitted) {
-    return (
-      <div className="text-center py-16">
-        <div className="w-16 h-16 rounded-full bg-jgold/15 border border-jgold/30 flex items-center justify-center text-2xl mx-auto mb-5">
-          ✓
-        </div>
-        <h3 className="font-display text-2xl font-bold text-white mb-3">Application Received!</h3>
-        <p className="text-blue-200/60 max-w-sm mx-auto text-sm">
-          Thanks for applying to JuniorTech! Our team will reach out within 24 hours with your enrollment details and
-          next steps.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Plan selector */}

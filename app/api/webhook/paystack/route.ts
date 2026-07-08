@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
 
   const signature = req.headers.get("x-paystack-signature");
   const expected = crypto
-    .createHmac("sha512", process.env.PAYSTACK_SECRET_KEY!)
+    .createHmac("sha512", process.env.NEXT_PUBLIC_PAYSTACK_SECRET_KEY!)
     .update(rawBody)
     .digest("hex");
 
