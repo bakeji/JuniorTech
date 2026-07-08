@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { allStudents, formatDate } from "@/lib/data";
-import type { Student } from "@/lib/data";
+import { formatDate } from "@/lib/data";
+import { useStudents } from "@/lib/hooks/useStudents";
 import PageHeader from "@/components/pageHeader";
 import Badge from "@/components/badge";
 
 export default function AdminStudentsPage() {
+  const { data: allStudents, loading, error } = useStudents();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"All" | "Basic" | "Advanced" | "Active" | "Completed">("All");
 
@@ -61,7 +62,23 @@ export default function AdminStudentsPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((s) => (
+              {loading && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm" style={{ color: "rgba(148,163,184,0.4)" }}>
+                    Loading students...
+                  </td>
+                </tr>
+              )}
+
+              {!loading && error && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm" style={{ color: "#f87171" }}>
+                    Failed to load students: {error}
+                  </td>
+                </tr>
+              )}
+
+              {!loading && !error && filtered.map((s) => (
                 <tr key={s.id} style={{ borderBottom: "1px solid rgba(245,166,35,0.05)" }}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
@@ -101,7 +118,8 @@ export default function AdminStudentsPage() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && (
+
+              {!loading && !error && filtered.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-sm" style={{ color: "rgba(148,163,184,0.4)" }}>
                     No students found.
