@@ -1,8 +1,11 @@
+"use client";
 
 import Badge from "@/components/badge";
 import PageHeader from "@/components/pageHeader";
-import { currentStudent, getResourcesForCourse, formatDate } from "@/lib/data";
+import { formatDate } from "@/lib/data";
 import type { Resource } from "@/lib/data";
+import { useStudentDashboard } from "@/lib/hooks/useStudentDashboard";
+import { useResources } from "@/lib/hooks/useResources";
 
 const typeIcon: Record<Resource["type"], string> = {
   PDF: "📄", Video: "🎬", Slides: "📊", Code: "💻", Link: "🔗",
@@ -12,7 +15,23 @@ const typeVariant: Record<Resource["type"], "blue" | "gold" | "green" | "red" | 
 };
 
 export default function ResourcesPage() {
-  const all = getResourcesForCourse(currentStudent.course);
+  const { data: student, loading: studentLoading } = useStudentDashboard();
+  const { data: resources, loading: resourcesLoading } = useResources();
+
+  const loading = studentLoading || resourcesLoading;
+
+  if (loading) {
+    return <p className="text-sm text-center py-10" style={{ color: "rgba(148,163,184,0.4)" }}>Loading resources...</p>;
+  }
+
+  if (!student) {
+    return <p className="text-sm text-center py-10" style={{ color: "rgba(148,163,184,0.4)" }}>No enrollment found for this account.</p>;
+  }
+
+   const courseLevel: "Basic" | "Advanced" =
+  (student?.program ?? "").includes("advanced") ? "Advanced" : "Basic";
+ const all = resources.filter((r) => r.course === courseLevel || r.course === "All");
+
   const byMonth: Record<number, Resource[]> = { 1: [], 2: [], 3: [] };
   all.forEach((r) => { byMonth[r.month]?.push(r); });
 
@@ -94,6 +113,10 @@ export default function ResourcesPage() {
           );
         })}
       </div>
+
+      {all.length === 0 && (
+        <p className="text-sm text-center py-10" style={{ color: "rgba(148,163,184,0.4)" }}>No resources available yet.</p>
+      )}
     </>
   );
 }

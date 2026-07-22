@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useStudentDashboard } from "@/lib/hooks/useStudentDashboard";
 
 interface NavItem {
   href: string;
@@ -14,9 +15,6 @@ interface DashboardShellProps {
   children: React.ReactNode;
   navItems: NavItem[];
   title: string;
-  userLabel: string;
-  userSub: string;
-  userAvatar: string;
   accentColor?: string;
 }
 
@@ -24,13 +22,14 @@ export default function DashboardShell({
   children,
   navItems,
   title,
-  userLabel,
-  userSub,
-  userAvatar,
   accentColor = "#2B7FE8",
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const {data:student} = useStudentDashboard()
+  function initials(name: string) {
+  return name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+}
 
   return (
     <div className="min-h-screen flex" style={{ background: "#09111f", color: "#e2e8f0" }}>
@@ -75,23 +74,7 @@ export default function DashboardShell({
           })}
         </nav>
 
-        {/* User card */}
-        <div className="px-3 pb-5">
-          <div className="flex items-center gap-3 px-3 py-3 rounded-lg" style={{ background: "rgba(43,127,232,0.07)", border: "1px solid rgba(43,127,232,0.12)" }}>
-            <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
-              style={{ background: `${accentColor}25`, color: accentColor, border: `1px solid ${accentColor}40` }}>
-              {userAvatar}
-            </div>
-            <div className="min-w-0">
-              <p className="text-white text-xs font-semibold truncate">{userLabel}</p>
-              <p className="text-xs truncate" style={{ color: "rgba(148,163,184,0.5)" }}>{userSub}</p>
-            </div>
-          </div>
-          <Link href="/" className="flex items-center gap-2 px-3 py-2 mt-2 text-xs rounded-lg transition-colors"
-            style={{ color: "rgba(148,163,184,0.5)" }}>
-            <span>←</span> Back to site
-          </Link>
-        </div>
+        
       </aside>
 
       {/* Overlay */}
@@ -110,10 +93,19 @@ export default function DashboardShell({
             <span className="block w-5 h-0.5 bg-current" />
           </button>
           <div className="hidden lg:block" />
-          <div className="flex items-center gap-3">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
-            <span className="text-xs" style={{ color: "rgba(148,163,184,0.6)" }}>Online</span>
+          {/* User card */}
+        <div className="px-3 pb-5 ">
+          <div className="flex items-center justify-center mt-5 gap-3 px-3 py-3 rounded-lg" >
+            <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
+              style={{ background: `${accentColor}25`, color: accentColor, border: `1px solid ${accentColor}40` }}>
+              {initials(student?.childName || "")}
+            </div>
+            <div className="min-w-0">
+              <p className="text-white text-xs font-semibold truncate">{student?.childName}</p>
+              <p className="text-xs truncate" style={{ color: "rgba(148,163,184,0.5)" }}>{student?.program}</p>
+            </div>
           </div>
+        </div>
         </header>
 
         {/* Page content */}
