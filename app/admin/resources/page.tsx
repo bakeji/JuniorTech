@@ -1,38 +1,45 @@
 "use client";
 
 import { useState } from "react";
-
-import { resources as initialResources, formatDate } from "@/lib/data";
+import { formatDate } from "@/lib/data";
 import type { Resource } from "@/lib/data";
 import PageHeader from "@/components/pageHeader";
 import Badge from "@/components/badge";
+import { useResources } from "@/lib/hooks/useResources";
 
 const typeIcon: Record<Resource["type"], string> = {
   PDF: "📄", Video: "🎬", Slides: "📊", Code: "💻", Link: "🔗",
 };
 
 export default function AdminResourcesPage() {
-  const [resources, setResources] = useState<Resource[]>(initialResources);
+  const { data: resources, loading, error, add, remove } = useResources();
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: "", description: "", course: "Basic" as Resource["course"],
     type: "PDF" as Resource["type"], url: "", month: 1 as 1 | 2 | 3,
   });
 
-  function handleAdd() {
+  async function handleAdd() {
     if (!form.title || !form.url) return;
-    const newRes: Resource = {
-      id: `res-${Date.now()}`,
-      ...form,
-      uploadedDate: new Date().toISOString().split("T")[0],
-    };
-    setResources((prev) => [newRes, ...prev]);
-    setForm({ title: "", description: "", course: "Basic", type: "PDF", url: "", month: 1 });
-    setShowForm(false);
+    setSaving(true);
+    try {
+      await add({ ...form, uploadedDate: new Date().toISOString().split("T")[0] });
+      setForm({ title: "", description: "", course: "Basic", type: "PDF", url: "", month: 1 });
+      setShowForm(false);
+    } catch (err) {
+      console.error("Failed to add resource:", err);
+    } finally {
+      setSaving(false);
+    }
   }
 
-  function handleDelete(id: string) {
-    setResources((prev) => prev.filter((r) => r.id !== id));
+  async function handleDelete(id: string) {
+    try {
+      await remove(id);
+    } catch (err) {
+      console.error("Failed to delete resource:", err);
+    }
   }
 
   const sel = <K extends keyof typeof form>(label: string, key: K, opts: string[]) => (
@@ -60,7 +67,6 @@ export default function AdminResourcesPage() {
         }
       />
 
-      {/* Add form */}
       {showForm && (
         <div className="rounded-xl p-6 mb-6" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.25)" }}>
           <h3 className="font-bold text-white mb-5">Add New Resource</h3>
@@ -88,10 +94,10 @@ export default function AdminResourcesPage() {
               style={{ background: "#09111f", border: "1px solid rgba(245,166,35,0.25)", color: "#fff" }} />
           </div>
           <div className="flex gap-3">
-            <button onClick={handleAdd}
-              className="font-bold text-sm px-5 py-2.5 rounded-lg"
+            <button onClick={handleAdd} disabled={saving}
+              className="font-bold text-sm px-5 py-2.5 rounded-lg disabled:opacity-60"
               style={{ background: "linear-gradient(135deg,#F5A623,#d4891a)", color: "#09111f" }}>
-              Save Resource
+              {saving ? "Saving..." : "Save Resource"}
             </button>
             <button onClick={() => setShowForm(false)}
               className="text-sm px-5 py-2.5 rounded-lg"
@@ -102,42 +108,55 @@ export default function AdminResourcesPage() {
         </div>
       )}
 
-      {/* Resources list */}
-      <div className="space-y-3">
-        {resources.map((res) => (
-          <div key={res.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl"
-            style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.1)" }}>
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0"
-                style={{ background: "rgba(245,166,35,0.08)", border: "1px solid rgba(245,166,35,0.12)" }}>
-                {typeIcon[res.type]}
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-semibold text-white text-sm">{res.title}</p>
-                  <Badge label={res.type} variant="gold" />
-                  <Badge label={res.course} variant={res.course === "Basic" ? "blue" : res.course === "Advanced" ? "gold" : "gray"} />
-                  <Badge label={`Month ${res.month}`} variant="gray" />
+      {loading && (
+        <p className="text-sm text-center py-10" style={{ color: "rgba(148,163,184,0.4)" }}>Loading resources...</p>
+      )}
+
+      {!loading && error && (
+        <p className="text-sm text-center py-10" style={{ color: "#f87171" }}>Failed to load resources: {error}</p>
+      )}
+
+      {!loading && !error && (
+        <div className="space-y-3">
+          {resources.map((res) => (
+            <div key={res.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl"
+              style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.1)" }}>
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0"
+                  style={{ background: "rgba(245,166,35,0.08)", border: "1px solid rgba(245,166,35,0.12)" }}>
+                  {typeIcon[res.type]}
                 </div>
-                <p className="text-xs mt-0.5" style={{ color: "rgba(148,163,184,0.5)" }}>{res.description}</p>
-                <p className="text-xs mt-0.5 font-mono" style={{ color: "rgba(148,163,184,0.3)" }}>Added {formatDate(res.uploadedDate)}</p>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-semibold text-white text-sm">{res.title}</p>
+                    <Badge label={res.type} variant="gold" />
+                    <Badge label={res.course} variant={res.course === "Basic" ? "blue" : res.course === "Advanced" ? "gold" : "gray"} />
+                    <Badge label={`Month ${res.month}`} variant="gray" />
+                  </div>
+                  <p className="text-xs mt-0.5" style={{ color: "rgba(148,163,184,0.5)" }}>{res.description}</p>
+                  <p className="text-xs mt-0.5 font-mono" style={{ color: "rgba(148,163,184,0.3)" }}>Added {formatDate(res.uploadedDate)}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a href={res.url} target="_blank" rel="noopener noreferrer"
+                  className="text-xs px-3 py-1.5 rounded-lg"
+                  style={{ background: "rgba(43,127,232,0.1)", border: "1px solid rgba(43,127,232,0.2)", color: "#60AAFF" }}>
+                  View
+                </a>
+                <button onClick={() => handleDelete(res.id)}
+                  className="text-xs px-3 py-1.5 rounded-lg"
+                  style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.15)", color: "#f87171" }}>
+                  Delete
+                </button>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <a href={res.url} target="_blank" rel="noopener noreferrer"
-                className="text-xs px-3 py-1.5 rounded-lg"
-                style={{ background: "rgba(43,127,232,0.1)", border: "1px solid rgba(43,127,232,0.2)", color: "#60AAFF" }}>
-                View
-              </a>
-              <button onClick={() => handleDelete(res.id)}
-                className="text-xs px-3 py-1.5 rounded-lg"
-                style={{ background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.15)", color: "#f87171" }}>
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+
+          {resources.length === 0 && (
+            <p className="text-sm text-center py-10" style={{ color: "rgba(148,163,184,0.4)" }}>No resources added yet.</p>
+          )}
+        </div>
+      )}
     </>
   );
 }

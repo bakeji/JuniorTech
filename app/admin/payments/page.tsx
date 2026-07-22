@@ -1,33 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { allPayments, allStudents, formatDate, formatCurrency } from "@/lib/data";
+import { formatDate } from "@/lib/data";
+import { useStudents } from "@/lib/hooks/useStudents";
+import { usePayments } from "@/lib/hooks/usePayments";
 import PageHeader from "@/components/pageHeader";
 import Badge from "@/components/badge";
 
 export default function AdminPaymentsPage() {
-  const [payments, setPayments] = useState(allPayments);
+  const { data: allPayments, loading, error } = usePayments();
+  const { studentsData: allStudents } = useStudents();
   const [filter, setFilter] = useState<"All" | "Confirmed" | "Pending" | "Failed">("All");
 
-  const confirmed = payments.filter((p) => p.status === "Confirmed");
+  const confirmed = allPayments.filter((p) => p.status === "Confirmed");
   const totalRevenue = confirmed.reduce((sum, p) => sum + p.amount, 0);
-  const pending = payments.filter((p) => p.status === "Pending");
+  const pending = allPayments.filter((p) => p.status === "Pending");
 
-  const filtered = filter === "All" ? payments : payments.filter((p) => p.status === filter);
-
-  function confirm(id: string) {
-    setPayments((prev) => prev.map((p) => p.id === id ? { ...p, status: "Confirmed" as const } : p));
-  }
+  const filtered = filter === "All" ? allPayments : allPayments.filter((p) => p.status === filter);
 
   return (
     <>
-      <PageHeader title="Payment Records" subtitle="All direct payments received from students." />
+      <PageHeader title="Payment Records" subtitle="All payments received from students via Paystack." />
 
       {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="rounded-xl p-5" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.15)" }}>
           <p className="text-xs font-mono mb-1" style={{ color: "rgba(148,163,184,0.5)" }}>Total Revenue</p>
-          <p className="text-3xl font-bold text-white">${totalRevenue.toLocaleString()}</p>
+          <p className="text-3xl font-bold text-white">₦{totalRevenue.toLocaleString()}</p>
           <p className="text-xs mt-1" style={{ color: "#4ade80" }}>{confirmed.length} confirmed payments</p>
         </div>
         <div className="rounded-xl p-5" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.15)" }}>
@@ -37,7 +36,7 @@ export default function AdminPaymentsPage() {
         </div>
         <div className="rounded-xl p-5" style={{ background: "#0d1a2e", border: "1px solid rgba(245,166,35,0.15)" }}>
           <p className="text-xs font-mono mb-1" style={{ color: "rgba(148,163,184,0.5)" }}>Total Payments</p>
-          <p className="text-3xl font-bold text-white">{payments.length}</p>
+          <p className="text-3xl font-bold text-white">{allPayments.length}</p>
           <p className="text-xs mt-1" style={{ color: "rgba(148,163,184,0.5)" }}>all time</p>
         </div>
       </div>
@@ -63,39 +62,54 @@ export default function AdminPaymentsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr style={{ borderBottom: "1px solid rgba(245,166,35,0.1)", background: "rgba(245,166,35,0.04)" }}>
-                {["Receipt ID", "Student", "Course", "Amount", "Method", "Reference", "Date", "Status", "Action"].map((h) => (
+                {["Receipt ID", "Student", "Course", "Amount", "Method", "Reference", "Date", "Status"].map((h) => (
                   <th key={h} className="text-left px-4 py-3 text-xs font-mono whitespace-nowrap" style={{ color: "rgba(148,163,184,0.5)" }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => {
+              {loading && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm" style={{ color: "rgba(148,163,184,0.4)" }}>
+                    Loading payments...
+                  </td>
+                </tr>
+              )}
+
+              {!loading && error && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm" style={{ color: "#f87171" }}>
+                    Failed to load payments: {error}
+                  </td>
+                </tr>
+              )}
+
+              {!loading && !error && filtered.map((p) => {
                 const student = allStudents.find((s) => s.id === p.studentId);
                 return (
                   <tr key={p.id} style={{ borderBottom: "1px solid rgba(245,166,35,0.05)" }}>
                     <td className="px-4 py-3 font-mono text-xs" style={{ color: "#F5A623" }}>{p.id}</td>
                     <td className="px-4 py-3">
-                      <p className="text-white text-sm">{student?.name}</p>
-                      <p className="text-xs" style={{ color: "rgba(148,163,184,0.45)" }}>{student?.email}</p>
+                      <p className="text-white text-sm">{student?.name ?? "—"}</p>
+                      <p className="text-xs" style={{ color: "rgba(148,163,184,0.45)" }}>{student?.email ?? "—"}</p>
                     </td>
-                    <td className="px-4 py-3"><Badge label={p.course.includes("Basic") ? "Basic" : "Advanced"} variant={p.course.includes("Basic") ? "blue" : "gold"} /></td>
-                    <td className="px-4 py-3 font-semibold text-white">${p.amount}</td>
+                    <td className="px-4 py-3"><Badge label={p.course} /></td>
+                    <td className="px-4 py-3 font-semibold text-white">₦{p.amount.toLocaleString()}</td>
                     <td className="px-4 py-3 text-xs" style={{ color: "rgba(148,163,184,0.6)" }}>{p.method}</td>
                     <td className="px-4 py-3 font-mono text-xs" style={{ color: "rgba(148,163,184,0.5)" }}>{p.reference}</td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap" style={{ color: "rgba(148,163,184,0.6)" }}>{formatDate(p.date)}</td>
                     <td className="px-4 py-3"><Badge label={p.status} variant={p.status === "Confirmed" ? "green" : p.status === "Pending" ? "gold" : "red"} /></td>
-                    <td className="px-4 py-3">
-                      {p.status === "Pending" && (
-                        <button onClick={() => confirm(p.id)}
-                          className="text-xs px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap"
-                          style={{ background: "rgba(74,222,128,0.1)", border: "1px solid rgba(74,222,128,0.2)", color: "#4ade80" }}>
-                          ✓ Confirm
-                        </button>
-                      )}
-                    </td>
                   </tr>
                 );
               })}
+
+              {!loading && !error && filtered.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm" style={{ color: "rgba(148,163,184,0.4)" }}>
+                    No payments found.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

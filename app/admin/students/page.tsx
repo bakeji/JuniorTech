@@ -7,7 +7,7 @@ import PageHeader from "@/components/pageHeader";
 import Badge from "@/components/badge";
 
 export default function AdminStudentsPage() {
-  const { data: allStudents, loading, error } = useStudents();
+  const { studentsData: allStudents, loading, error } = useStudents();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"All" | "Basic" | "Advanced" | "Active" | "Completed">("All");
 

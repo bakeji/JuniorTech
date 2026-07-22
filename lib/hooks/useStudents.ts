@@ -1,16 +1,12 @@
 import { useEffect, useState } from "react";
-import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase.config";
-import { courses, coachingPlans } from "@/lib/courses";
 import type { Student } from "@/lib/data";
 
-function resolveCourseLabel(program: string): string {
-  if (program?.startsWith("coaching-")) {
-    const plan = coachingPlans.find((p) => p.id === program.replace("coaching-", ""));
-    return plan?.title ?? program;
-  }
-  const course = courses.find((c) => c.id === program);
-  return course?.title ?? program;
+function resolveCourseLevel(program: string): Student["course"] {
+  // Coaching plans and courses both encode level via id/prefix conventions
+  if (program === "advanced-web-dev" || program === "coaching-sprint") return "Advanced";
+  return "Basic";
 }
 
 function initials(name: string) {
@@ -23,16 +19,14 @@ function initials(name: string) {
 }
 
 export function useStudents() {
-  const [data, setData] = useState<Student[]>([]);
+  const [studentsData, setStudentsData] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Only paid enrollments count as "students" — unpaid ones never got dashboard access
     const q = query(
       collection(db, "enrollments"),
-      where("paymentStatus", "==", "paid"),
-      orderBy("paidAt", "desc")
+      where("paymentStatus", "==", "paid")
     );
 
     const unsubscribe = onSnapshot(
@@ -40,19 +34,29 @@ export function useStudents() {
       (snap) => {
         const students: Student[] = snap.docs.map((d) => {
           const e = d.data();
+          const enrolledDate: Date = e.paidAt?.toDate?.() ?? e.createdAt?.toDate?.() ?? new Date();
+
           return {
             id: d.id,
             name: e.childName,
             email: e.email,
-            course: resolveCourseLabel(e.program),
             age: Number(e.childAge),
-            progress: e.progress ?? 0,       // not tracked yet — placeholder until a progress system exists
-            enrolledDate: e.paidAt?.toDate?.() ?? e.createdAt?.toDate?.() ?? new Date(),
-            status: e.status ?? "Active",     // no completion tracking yet — defaults to Active
+            parentName: e.parentName ?? "",
+            parentEmail: e.email, // form only collects one email — parent's
+            phone: e.phone ?? "",
             avatar: initials(e.childName ?? "??"),
-          } as Student;
+            course: resolveCourseLevel(e.program),
+            enrolledDate: enrolledDate.toISOString(),
+            status: e.status ?? "Active",
+            progress: e.progress ?? 0,
+          };
         });
-        setData(students);
+
+        students.sort(
+          (a, b) => new Date(b.enrolledDate).getTime() - new Date(a.enrolledDate).getTime()
+        );
+
+        setStudentsData(students);
         setLoading(false);
       },
       (err) => {
@@ -65,5 +69,5 @@ export function useStudents() {
     return unsubscribe;
   }, []);
 
-  return { data, loading, error };
+  return { studentsData, loading, error };
 }

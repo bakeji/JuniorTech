@@ -1,11 +1,18 @@
+"use client"
 import Link from "next/link";
-import { allStudents, allPayments, classes, formatDate } from "@/lib/data";
+import { formatDate } from "@/lib/data";
 import PageHeader from "@/components/pageHeader";
 import StatCard from "@/components/statCards";
 import Badge from "@/components/badge";
+import { useStudents } from "@/lib/hooks/useStudents";
+import { usePayments } from "@/lib/hooks/usePayments";
+import { useClasses } from "@/lib/hooks/useClasses";
 
 export default function AdminOverviewPage() {
-  const active = allStudents.filter((s) => s.status === "Active").length;
+  const{studentsData} =useStudents()
+  const {data:allPayments} = usePayments()
+  const {data:classes} = useClasses()
+  const active = studentsData.filter((s) => s.status === "Active").length;
   const totalRevenue = allPayments.filter((p) => p.status === "Confirmed").reduce((sum, p) => sum + p.amount, 0);
   const pending = allPayments.filter((p) => p.status === "Pending").length;
   const upcomingClasses = classes.filter((c) => c.status === "Upcoming");
@@ -16,8 +23,8 @@ export default function AdminOverviewPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard icon="🎒" label="Total Students" value={allStudents.length} sub={`${active} active`} color="#2B7FE8" />
-        <StatCard icon="💰" label="Total Revenue" value={`$${totalRevenue}`} sub="confirmed payments" color="#F5A623" />
+        <StatCard icon="🎒" label="Total Students" value={studentsData.length} sub={`${active} active`} color="#2B7FE8" />
+        <StatCard icon="💰" label="Total Revenue" value={`₦${totalRevenue}`} sub="confirmed payments" color="#F5A623" />
         <StatCard icon="⏳" label="Pending Payments" value={pending} sub="awaiting confirmation" color="#f87171" />
         <StatCard icon="📅" label="Upcoming Classes" value={upcomingClasses.length} sub="scheduled" color="#4ade80" />
       </div>
@@ -30,7 +37,7 @@ export default function AdminOverviewPage() {
             <Link href="/admin/students" className="text-xs" style={{ color: "#F5A623" }}>View all →</Link>
           </div>
           <div className="space-y-3">
-            {allStudents.slice(0, 4).map((s) => (
+            {studentsData.slice(0, 4).map((s) => (
               <div key={s.id} className="flex items-center gap-3 p-3 rounded-lg"
                 style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(245,166,35,0.07)" }}>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
@@ -88,13 +95,13 @@ export default function AdminOverviewPage() {
               </thead>
               <tbody className="divide-y" style={{ borderColor: "rgba(245,166,35,0.06)" }}>
                 {allPayments.slice(0, 4).map((p) => {
-                  const student = allStudents.find((s) => s.id === p.studentId);
+                  const student = studentsData.find((s) => s.id === p.studentId);
                   return (
                     <tr key={p.id}>
                       <td className="py-3 pr-4 font-mono text-xs" style={{ color: "#F5A623" }}>{p.id}</td>
                       <td className="py-3 pr-4 text-white">{student?.name}</td>
-                      <td className="py-3 pr-4"><Badge label={p.course.includes("Basic") ? "Basic" : "Advanced"} variant={p.course.includes("Basic") ? "blue" : "gold"} /></td>
-                      <td className="py-3 pr-4 text-white font-semibold">${p.amount}</td>
+                      <td className="py-3 pr-4"><Badge label={p.course}/></td>
+                      <td className="py-3 pr-4 text-white font-semibold">₦{p.amount.toLocaleString()}</td>
                       <td className="py-3 pr-4 text-xs" style={{ color: "rgba(148,163,184,0.6)" }}>{p.method}</td>
                       <td className="py-3 pr-4 text-xs" style={{ color: "rgba(148,163,184,0.6)" }}>{formatDate(p.date)}</td>
                       <td className="py-3"><Badge label={p.status} variant={p.status === "Confirmed" ? "green" : p.status === "Pending" ? "gold" : "red"} /></td>

@@ -17,13 +17,13 @@ export type Student = {
   progress: number; // 0-100
 };
 
-export type PaymentReceipt = {
+export type Payment = {
   id: string;
   studentId: string;
   course: string;
   amount: number;
   currency: string;
-  method: "Bank Transfer" | "Mobile Money";
+  method: "Bank Transfer" | "Mobile Money" | "Paystack" ;
   reference: string;
   date: string;
   status: "Confirmed" | "Pending" | "Failed";
@@ -72,7 +72,7 @@ export const currentStudent: Student = {
 
 // ─── Mock receipts ───────────────────────────────────────────────────────────
 
-export const receipts: PaymentReceipt[] = [
+export const receipts: Payment[] = [
   {
     id: "REC-2025-001",
     studentId: "stu-001",
@@ -275,7 +275,7 @@ export const allStudents: Student[] = [
   },
 ];
 
-export const allPayments: PaymentReceipt[] = [
+export const allPayments: Payment[] = [
   ...receipts,
   {
     id: "REC-2025-002",
