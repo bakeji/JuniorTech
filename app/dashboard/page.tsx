@@ -1,38 +1,44 @@
+"use client";
 
 import Link from "next/link";
-import {
-  currentStudent,
-  getClassesForCourse,
-  getResourcesForCourse,
-  formatDate,
-} from "@/lib/data";
+import { formatDate } from "@/lib/data";
+import { useStudentDashboard } from "@/lib/hooks/useStudentDashboard";
+import { useClasses } from "@/lib/hooks/useClasses";
+import { useResources } from "@/lib/hooks/useResources";
 import PageHeader from "@/components/pageHeader";
 import StatCard from "@/components/statCards";
 import Badge from "@/components/badge";
+import CourseDetails from "@/components/student/course-details";
 
 export default function StudentOverviewPage() {
-  const upcomingClasses = getClassesForCourse(currentStudent.course)
-    .filter((c) => c.status === "Upcoming")
-    .slice(0, 2);
+  const { data: student, loading: studentLoading } = useStudentDashboard();
+  const { data: classes, loading: classesLoading } = useClasses();
+  const { data: resources, loading: resourcesLoading } = useResources();
 
-  const recentResources = getResourcesForCourse(currentStudent.course).slice(0, 3);
+  const loading = studentLoading || classesLoading || resourcesLoading;
 
+  if (loading) {
+    return <p className="text-sm text-center py-10" style={{ color: "rgba(148,163,184,0.4)" }}>Loading your dashboard...</p>;
+  }
+
+  if (!student) {
+    return <p className="text-sm text-center py-10" style={{ color: "rgba(148,163,184,0.4)" }}>No enrollment found for this account.</p>;
+  }
+
+  // Course level ("Basic"/"Advanced") is embedded in student.program (e.g. "advanced-web-dev")
+  const courseLevel: "Basic" | "Advanced" =
+  (student.program ?? "").includes("advanced") ? "Advanced" : "Basic";
+
+  const courseClasses = classes.filter((c) => c.course === courseLevel);
+  const upcomingClasses = courseClasses.filter((c) => c.status === "Upcoming").slice(0, 2);
   const nextClass = upcomingClasses[0];
+
+  const courseResources = resources.filter((r) => r.course === courseLevel || r.course === "All");
+  const recentResources = courseResources.slice(0, 3);
 
   return (
     <>
-      <PageHeader
-        title={`Welcome back, ${currentStudent.name.split(" ")[0]} 👋`}
-        subtitle={`${currentStudent.course} Web Development · Enrolled ${formatDate(currentStudent.enrolledDate)}`}
-      />
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard icon="📚" label="Course" value={currentStudent.course} sub="Web Development" color="#2B7FE8" />
-        <StatCard icon="⚡" label="Progress" value={`${currentStudent.progress}%`} sub="of course complete" color="#F5A623" />
-        <StatCard icon="📅" label="Upcoming Classes" value={upcomingClasses.length} sub="this week" color="#4ade80" />
-        <StatCard icon="📄" label="Resources" value={getResourcesForCourse(currentStudent.course).length} sub="available" color="#a78bfa" />
-      </div>
+     <CourseDetails />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left col */}
@@ -42,10 +48,10 @@ export default function StudentOverviewPage() {
           <div className="rounded-xl p-6" style={{ background: "#0d1a2e", border: "1px solid rgba(43,127,232,0.12)" }}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold text-white">Course Progress</h2>
-              <span className="text-sm font-mono" style={{ color: "#F5A623" }}>{currentStudent.progress}%</span>
+              <span className="text-sm font-mono" style={{ color: "#F5A623" }}>0%</span>
             </div>
             <div className="h-2.5 rounded-full mb-3" style={{ background: "rgba(43,127,232,0.15)" }}>
-              <div className="h-full rounded-full transition-all" style={{ width: `${currentStudent.progress}%`, background: "linear-gradient(90deg,#2B7FE8,#F5A623)" }} />
+              <div className="h-full rounded-full transition-all" style={{ width: `0%`, background: "linear-gradient(90deg,#2B7FE8,#F5A623)" }} />
             </div>
             <div className="flex justify-between text-xs" style={{ color: "rgba(148,163,184,0.5)" }}>
               <span>Month 1 — HTML & CSS</span>
@@ -92,17 +98,21 @@ export default function StudentOverviewPage() {
               <Link href="/dashboard/resources" className="text-xs" style={{ color: "#2B7FE8" }}>View all →</Link>
             </div>
             <div className="space-y-3">
-              {recentResources.map((res) => (
-                <div key={res.id} className="flex items-center gap-3 p-3 rounded-lg"
-                  style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(43,127,232,0.08)" }}>
-                  <span className="text-lg">{res.type === "PDF" ? "📄" : res.type === "Video" ? "🎬" : res.type === "Slides" ? "📊" : res.type === "Code" ? "💻" : "🔗"}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{res.title}</p>
-                    <p className="text-xs truncate" style={{ color: "rgba(148,163,184,0.5)" }}>{res.description}</p>
+              {recentResources.length === 0 ? (
+                <p className="text-sm" style={{ color: "rgba(148,163,184,0.5)" }}>No resources yet.</p>
+              ) : (
+                recentResources.map((res) => (
+                  <div key={res.id} className="flex items-center gap-3 p-3 rounded-lg"
+                    style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(43,127,232,0.08)" }}>
+                    <span className="text-lg">{res.type === "PDF" ? "📄" : res.type === "Video" ? "🎬" : res.type === "Slides" ? "📊" : res.type === "Code" ? "💻" : "🔗"}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-white truncate">{res.title}</p>
+                      <p className="text-xs truncate" style={{ color: "rgba(148,163,184,0.5)" }}>{res.description}</p>
+                    </div>
+                    <Badge label={res.type} variant="blue" />
                   </div>
-                  <Badge label={res.type} variant="blue" />
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>

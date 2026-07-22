@@ -1,4 +1,4 @@
-
+"use client"
 import Link from "next/link";
 import {
   currentStudent,
@@ -9,6 +9,7 @@ import {
 import PageHeader from "@/components/pageHeader";
 import StatCard from "@/components/statCards";
 import Badge from "@/components/badge";
+import CourseDetails from "@/components/student/course-details";
 
 export default function StudentOverviewPage() {
   const upcomingClasses = getClassesForCourse(currentStudent.course)
@@ -21,18 +22,7 @@ export default function StudentOverviewPage() {
 
   return (
     <>
-      <PageHeader
-        title={`Welcome back, ${currentStudent.name.split(" ")[0]} 👋`}
-        subtitle={`${currentStudent.course} Web Development · Enrolled ${formatDate(currentStudent.enrolledDate)}`}
-      />
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard icon="📚" label="Course" value={currentStudent.course} sub="Web Development" color="#2B7FE8" />
-        <StatCard icon="⚡" label="Progress" value={`${currentStudent.progress}%`} sub="of course complete" color="#F5A623" />
-        <StatCard icon="📅" label="Upcoming Classes" value={upcomingClasses.length} sub="this week" color="#4ade80" />
-        <StatCard icon="📄" label="Resources" value={getResourcesForCourse(currentStudent.course).length} sub="available" color="#a78bfa" />
-      </div>
+     <CourseDetails />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left col */}
