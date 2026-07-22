@@ -44,7 +44,7 @@ export default function StudentOverviewPage() {
         {/* Left col */}
         <div className="lg:col-span-2 space-y-6">
 
-          {/* Progress bar */}
+          {/* Progress bar
           <div className="rounded-xl p-6" style={{ background: "#0d1a2e", border: "1px solid rgba(43,127,232,0.12)" }}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold text-white">Course Progress</h2>
@@ -58,7 +58,7 @@ export default function StudentOverviewPage() {
               <span>Month 2 — JavaScript</span>
               <span>Month 3 — Projects</span>
             </div>
-          </div>
+          </div> */}
 
           {/* Upcoming classes */}
           <div className="rounded-xl p-6" style={{ background: "#0d1a2e", border: "1px solid rgba(43,127,232,0.12)" }}>
