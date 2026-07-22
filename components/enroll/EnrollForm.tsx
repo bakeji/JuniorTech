@@ -64,50 +64,7 @@ export default function EnrollForm() {
    const selectedOption = allOptions.find((o) => o.id === selectedProgram);
 
   
-// const onSubmit = async (data: EnrollmentFormData) => {
-//   setIsSubmitting(true);
 
-//   try {
- 
-    
-//     await emailjs.send(
-//       process.env.NEXT_PUBLIC_SERVICE_ID!,
-//       process.env.NEXT_PUBLIC_ENRO_ID!,
-//       {
-//         program: data.program,
-//         parentName: data.parentName,
-//         childName: data.childName,
-//         email: data.email,
-//         childAge: data.childAge,
-//         experience: data.experience,
-//         additionalInfo: data.additionalInfo,
-//         consent: data.consent
-//       },
-//       process.env.NEXT_PUBLIC_PUBLIC_KEY!
-//     );
-
-//     toast.success(
-//       "Message sent successfully! We'll get back to you within 24 hours.",
-//       {
-//         duration: 5000,
-//         position: "top-center",
-//       }
-//     );
-//     setSubmitted(true)
-//   } catch (error) {
-//     console.error("EmailJS Error:", error);
-
-//     toast.error(
-//       "Failed to send message. Please try again.",
-//       {
-//         duration: 5000,
-//         position: "top-center",
-//       }
-//     );
-//   } finally {
-//     setIsSubmitting(false);
-//   }
-// };
 
 //   if (submitted) {
 //     return (

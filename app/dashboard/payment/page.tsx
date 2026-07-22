@@ -113,15 +113,6 @@ export default function PaymentPage() {
                     </p>
                   </div>
                 )}
-                {receipt.status === "Pending" && (
-                  <div className="mt-5 p-3 rounded-lg flex items-center gap-2"
-                    style={{ background: "rgba(245,166,35,0.07)", border: "1px solid rgba(245,166,35,0.2)" }}>
-                    <span style={{ color: "#F5A623" }}>⏳</span>
-                    <p className="text-xs" style={{ color: "rgba(245,166,35,0.8)" }}>
-                      Payment is pending confirmation. Please contact us at hello@juniortech.school if this persists beyond 24 hours.
-                    </p>
-                  </div>
-                )}
               </div>
             </div>
           ))}
