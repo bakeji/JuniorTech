@@ -6,8 +6,8 @@ import { useStudentDashboard } from "@/lib/hooks/useStudentDashboard";
 
 function mapPaymentStatus(status: string): "Confirmed" | "Pending" | "Failed" {
   if (status === "paid") return "Confirmed";
-  if (status === "Pending") return "Pending";
-  return "Failed"; // covers "failed" and "mismatch"
+  if (status === "pending") return "Pending";
+  return "Failed"; 
 }
 
 export default function PaymentPage() {
