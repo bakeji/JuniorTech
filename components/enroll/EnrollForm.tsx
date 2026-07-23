@@ -94,9 +94,23 @@ const onSubmit = async (data: EnrollmentFormData) => {
     });
     const result = await res.json();
 
-    if (!res.ok) throw new Error(result.error || "Something went wrong");
+    if (!res.ok) {
+      if (result.error === "ALREADY_ENROLLED") {
+        toast.error("This email has already been used to enroll. Please log in to access your dashboard.", {
+          duration: 6000,
+          position: "top-center",
+        });
+      } else {
+        toast.error("Failed to start payment. Please try again.", {
+          duration: 5000,
+          position: "top-center",
+        });
+      }
+      setIsSubmitting(false);
+      return;
+    }
 
-    window.location.href = result.authorizationUrl; // off to Paystack
+    window.location.href = result.authorizationUrl;
   } catch (error) {
     console.error("Enrollment error:", error);
     toast.error("Failed to start payment. Please try again.", {
